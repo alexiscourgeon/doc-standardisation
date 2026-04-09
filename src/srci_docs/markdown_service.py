@@ -85,7 +85,7 @@ class MarkdownService:
         section_lines = self._allocate_lines_to_sections(normalized_lines, template)
         body_sections: list[str] = []
         for section in template.required_sections:
-            content = "\n".join(self._to_markdown_items(section_lines[section]))
+            content = "\n\n".join(self._to_markdown_items(section_lines[section]))
             body_sections.append(f"## {section}\n{content}")
         return "\n\n".join([title, *body_sections]).strip()
 
@@ -181,7 +181,24 @@ class MarkdownService:
     def _to_markdown_items(self, lines: list[str]) -> list[str]:
         formatted: list[str] = []
         for line in lines:
-            cleaned = re.sub(r"^[\-*•]+\s*", "", line).strip()
-            if cleaned:
-                formatted.append(f"- {cleaned}")
-        return formatted or ["- Non précisé dans le texte source."]
+            raw = line.strip()
+            if not raw:
+                continue
+            if re.fullmatch(r"[-=]{3,}", raw):
+                continue
+            if raw.startswith("#"):
+                raw = raw.lstrip("#").strip()
+            if raw.startswith(">"):
+                raw = raw.lstrip(">").strip()
+            if not raw:
+                continue
+            ordered_match = re.match(r"^\d+[.)]\s+(.+)$", raw)
+            if ordered_match:
+                formatted.append(f"1. {ordered_match.group(1).strip()}")
+                continue
+            bullet_match = re.match(r"^[\-*•]\s+(.+)$", raw)
+            if bullet_match:
+                formatted.append(f"- {bullet_match.group(1).strip()}")
+                continue
+            formatted.append(raw)
+        return formatted or ["Non précisé dans le texte source."]

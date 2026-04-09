@@ -97,9 +97,18 @@ python3 generate.py --input tests/fixtures/cr_brut.txt --type cr --output docx -
 
 ## Vérification récente
 
-- `python3 -m pytest -v` : PASS (16 tests)
+- `python3 -m pytest -v` : PASS (18 tests)
 - génération DOCX fallback : `generated/final-check/cr_brut.docx`
 - génération DOCX+PDF fallback : `generated/final-check/spec_brut.docx`, `generated/final-check/spec_brut.pdf`
+
+## Correction fallback (perte de contenu)
+
+Le mode `fallback` ne tronque plus le document aux 3 premières lignes quand les sections cibles ne sont pas détectées textuellement.
+
+- cas réel validé : `/home/alcou/Downloads/DocCon.txt` (`spec-tech`, sortie PDF)
+- avant correctif : couverture des tokens source dans le DOCX ~23%
+- après correctif : couverture des tokens source dans le DOCX ~94%
+- test de non-régression : `tests/test_markdown_service.py::test_fallback_preserves_source_lines_when_sections_are_sparse`
 
 ## Limites actuelles
 

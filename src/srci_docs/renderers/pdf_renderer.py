@@ -7,7 +7,7 @@ from typing import Any
 
 from srci_docs.branding import BrandingProfile
 from srci_docs.config import Settings
-from srci_docs.markdown_parser import BulletListBlock, HeadingBlock, ParagraphBlock, parse_markdown
+from srci_docs.markdown_parser import BulletListBlock, HeadingBlock, OrderedListBlock, ParagraphBlock, parse_markdown
 
 
 class PdfRenderer:
@@ -41,7 +41,10 @@ class PdfRenderer:
         story = []
         for block in parse_markdown(markdown):
             if isinstance(block, HeadingBlock):
-                style = styles["heading1"] if block.level <= 2 else styles["heading2"]
+                if block.level <= 1:
+                    style = styles["title"]
+                else:
+                    style = styles["heading1"] if block.level == 2 else styles["heading2"]
                 story.append(paragraph(block.text, style))
                 story.append(spacer(1, 6))
             elif isinstance(block, ParagraphBlock):
@@ -50,6 +53,10 @@ class PdfRenderer:
             elif isinstance(block, BulletListBlock):
                 items = [paragraph(item, styles["body"]) for item in block.items]
                 story.append(list_flowable(items, bulletType="bullet", leftIndent=12))
+                story.append(spacer(1, 6))
+            elif isinstance(block, OrderedListBlock):
+                items = [paragraph(item, styles["body"]) for item in block.items]
+                story.append(list_flowable(items, bulletType="1", leftIndent=14))
                 story.append(spacer(1, 6))
         document.build(story, onFirstPage=self._decorate_page, onLaterPages=self._decorate_page)
         return output_path
@@ -72,34 +79,45 @@ class PdfRenderer:
         paragraph_style = getattr(styles_module, "ParagraphStyle")
         get_sample_stylesheet = getattr(styles_module, "getSampleStyleSheet")
         enums = import_module("reportlab.lib.enums")
-        ta_left = getattr(enums, "TA_LEFT")
+        ta_justify = getattr(enums, "TA_JUSTIFY")
         sample = get_sample_stylesheet()
         return {
+            "title": paragraph_style(
+                "SrciTitle",
+                parent=sample["Title"],
+                fontName=self._heading_font_name,
+                fontSize=18,
+                leading=24,
+                textColor=colors.HexColor(f"#{self._branding.navy_hex}"),
+                spaceAfter=14,
+            ),
             "heading1": paragraph_style(
                 "SrciHeading1",
                 parent=sample["Heading1"],
                 fontName=self._heading_font_name,
-                fontSize=16,
-                leading=20,
+                fontSize=14,
+                leading=19,
                 textColor=colors.HexColor(f"#{self._branding.navy_hex}"),
-                spaceAfter=8,
+                spaceBefore=10,
+                spaceAfter=6,
             ),
             "heading2": paragraph_style(
                 "SrciHeading2",
                 parent=sample["Heading2"],
                 fontName=self._heading_font_name,
-                fontSize=13,
-                leading=16,
+                fontSize=11.5,
+                leading=15,
                 textColor=colors.HexColor(f"#{self._branding.navy_hex}"),
-                spaceAfter=6,
+                spaceBefore=8,
+                spaceAfter=4,
             ),
             "body": paragraph_style(
                 "SrciBody",
                 parent=sample["BodyText"],
                 fontName=self._body_font_name,
-                fontSize=10,
+                fontSize=9.5,
                 leading=14,
-                alignment=ta_left,
+                alignment=ta_justify,
                 textColor=colors.black,
                 spaceAfter=4,
             ),

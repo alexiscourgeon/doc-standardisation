@@ -88,3 +88,36 @@ def test_fallback_preserves_source_lines_when_sections_are_sparse() -> None:
 
     present = [line for line in source_lines if line in result.markdown]
     assert len(present) >= 18
+
+
+def test_fallback_preserves_numbered_list_structure() -> None:
+    service = _build_service()
+    template = get_template(DocumentType.TECHNICAL_SPEC)
+    raw_text = """Contexte de traitement
+1. Lire les metadonnees
+2) Valider les champs
+3. Appliquer les regles
+"""
+
+    result = service.generate_document(raw_text, template, DocumentType.TECHNICAL_SPEC, LlmMode.FALLBACK)
+
+    assert "1. Lire les metadonnees" in result.markdown
+    assert "1. Valider les champs" in result.markdown
+    assert "1. Appliquer les regles" in result.markdown
+
+
+def test_fallback_cleans_markdown_artifacts_and_separates_lines() -> None:
+    service = _build_service()
+    template = get_template(DocumentType.TECHNICAL_SPEC)
+    raw_text = """# Titre brut
+> Ligne citee
+---
+Ligne A
+Ligne B
+"""
+
+    result = service.generate_document(raw_text, template, DocumentType.TECHNICAL_SPEC, LlmMode.FALLBACK)
+
+    assert "# Titre brut" not in result.markdown
+    assert "> Ligne citee" not in result.markdown
+    assert "\n\nLigne A\n\nLigne B" in result.markdown

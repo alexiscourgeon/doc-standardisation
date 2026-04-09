@@ -6,7 +6,7 @@ from typing import Any
 
 from srci_docs.branding import BrandingProfile
 from srci_docs.config import Settings
-from srci_docs.markdown_parser import BulletListBlock, HeadingBlock, ParagraphBlock, parse_markdown
+from srci_docs.markdown_parser import BulletListBlock, HeadingBlock, OrderedListBlock, ParagraphBlock, parse_markdown
 from srci_docs.models import DocumentType
 
 
@@ -18,6 +18,8 @@ class DocxRenderer:
     def render(self, markdown: str, document_type: DocumentType, output_path: Path) -> Path:
         docx = import_module("docx")
         shared = import_module("docx.shared")
+        enum_text = import_module("docx.enum.text")
+        wd_align = getattr(enum_text, "WD_ALIGN_PARAGRAPH")
         document = docx.Document()
         self._configure_document(document, document_type, shared)
         rgb_color = getattr(shared, "RGBColor")
@@ -27,10 +29,14 @@ class DocxRenderer:
                 paragraph = document.add_heading(block.text, level=level)
                 paragraph.style.font.color.rgb = rgb_color.from_string(self._branding.navy_hex)
             elif isinstance(block, ParagraphBlock):
-                document.add_paragraph(block.text, style="Normal")
+                paragraph = document.add_paragraph(block.text, style="Normal")
+                paragraph.alignment = wd_align.JUSTIFY
             elif isinstance(block, BulletListBlock):
                 for item in block.items:
                     document.add_paragraph(item, style="List Bullet")
+            elif isinstance(block, OrderedListBlock):
+                for item in block.items:
+                    document.add_paragraph(item, style="List Number")
         output_path.parent.mkdir(parents=True, exist_ok=True)
         document.save(output_path)
         return output_path
@@ -39,6 +45,8 @@ class DocxRenderer:
         inches = getattr(shared, "Inches")
         pt = getattr(shared, "Pt")
         rgb_color = getattr(shared, "RGBColor")
+        enum_text = import_module("docx.enum.text")
+        wd_align = getattr(enum_text, "WD_ALIGN_PARAGRAPH")
         section = document.sections[0]
         section.top_margin = inches(self._mm_to_inches(18.0))
         section.bottom_margin = inches(self._mm_to_inches(16.0))
@@ -47,11 +55,44 @@ class DocxRenderer:
         section.header_distance = inches(self._mm_to_inches(6.0))
         section.footer_distance = inches(self._mm_to_inches(6.0))
         document.settings.odd_and_even_pages_header_footer = True
-        document.styles["Normal"].font.name = self._branding.body_font_name
-        document.styles["Normal"].font.size = pt(10.5)
+        normal_style = document.styles["Normal"]
+        normal_style.font.name = self._branding.body_font_name
+        normal_style.font.size = pt(9.5)
+        normal_style.paragraph_format.space_after = pt(4)
+        normal_style.paragraph_format.line_spacing = 1.35
+        normal_style.paragraph_format.alignment = wd_align.JUSTIFY
+
+        title_style = document.styles["Title"]
+        title_style.font.name = self._branding.heading_font_name
+        title_style.font.size = pt(18)
+        title_style.paragraph_format.space_after = pt(14)
+
+        heading1_style = document.styles["Heading 1"]
+        heading1_style.font.name = self._branding.heading_font_name
+        heading1_style.font.size = pt(14)
+        heading1_style.paragraph_format.space_before = pt(14)
+        heading1_style.paragraph_format.space_after = pt(6)
+
+        heading2_style = document.styles["Heading 2"]
+        heading2_style.font.name = self._branding.heading_font_name
+        heading2_style.font.size = pt(11.5)
+        heading2_style.paragraph_format.space_before = pt(10)
+        heading2_style.paragraph_format.space_after = pt(4)
+
+        heading3_style = document.styles["Heading 3"]
+        heading3_style.font.name = self._branding.body_font_name
+        heading3_style.font.size = pt(10)
+        heading3_style.paragraph_format.space_before = pt(8)
+        heading3_style.paragraph_format.space_after = pt(3)
+
+        for style_name in ["List Bullet", "List Number"]:
+            style = document.styles[style_name]
+            style.font.name = self._branding.body_font_name
+            style.font.size = pt(9.5)
+            style.paragraph_format.space_after = pt(2)
+
         for style_name in ["Title", "Heading 1", "Heading 2", "Heading 3"]:
             style = document.styles[style_name]
-            style.font.name = self._branding.heading_font_name
             style.font.color.rgb = rgb_color.from_string(self._branding.navy_hex)
         self._configure_header(section, document_type, shared)
         self._configure_footer(section, shared)
