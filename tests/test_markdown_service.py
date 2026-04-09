@@ -76,3 +76,15 @@ Texte
 """
 
     service._validate_sections(markdown, template)  # noqa: SLF001
+
+
+def test_fallback_preserves_source_lines_when_sections_are_sparse() -> None:
+    service = _build_service()
+    template = get_template(DocumentType.TECHNICAL_SPEC)
+    source_lines = [f"Ligne technique {index}" for index in range(1, 21)]
+    raw_text = "\n".join(source_lines)
+
+    result = service.generate_document(raw_text, template, DocumentType.TECHNICAL_SPEC, LlmMode.FALLBACK)
+
+    present = [line for line in source_lines if line in result.markdown]
+    assert len(present) >= 18

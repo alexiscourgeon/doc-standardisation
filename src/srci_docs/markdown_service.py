@@ -82,11 +82,75 @@ class MarkdownService:
         lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
         normalized_lines = self._deduplicate(lines)
         title = f"# {template.title} SRCI"
+        section_lines = self._allocate_lines_to_sections(normalized_lines, template)
         body_sections: list[str] = []
         for section in template.required_sections:
-            content = self._extract_section_content(section, normalized_lines)
+            content = "\n".join(self._to_markdown_items(section_lines[section]))
             body_sections.append(f"## {section}\n{content}")
         return "\n\n".join([title, *body_sections]).strip()
+
+    def _allocate_lines_to_sections(self, lines: list[str], template: TemplateDefinition) -> dict[str, list[str]]:
+        sections = {section: [] for section in template.required_sections}
+        if not template.required_sections:
+            return sections
+        aliases = self._section_aliases(template)
+        unassigned: list[str] = []
+        for line in lines:
+            best_section = self._best_section_for_line(line, template.required_sections, aliases)
+            if best_section is None:
+                unassigned.append(line)
+                continue
+            sections[best_section].append(line)
+        if unassigned:
+            sections[template.required_sections[0]].extend(unassigned)
+        return sections
+
+    def _best_section_for_line(
+        self,
+        line: str,
+        required_sections: list[str],
+        aliases: dict[str, list[str]],
+    ) -> str | None:
+        normalized_line = self._normalize_heading(line)
+        best_section: str | None = None
+        best_score = 0
+        for section in required_sections:
+            section_score = sum(1 for alias in aliases[section] if alias in normalized_line)
+            if section_score > best_score:
+                best_section = section
+                best_score = section_score
+        return best_section if best_score > 0 else None
+
+    def _section_aliases(self, template: TemplateDefinition) -> dict[str, list[str]]:
+        aliases = {section: [self._normalize_heading(section)] for section in template.required_sections}
+        if template.document_type is DocumentType.TECHNICAL_SPEC:
+            aliases.update(
+                {
+                    "Contexte": ["contexte", "introduction", "presentation", "perimetre", "documentation"],
+                    "Objectif": ["objectif", "but", "finalite", "objectif principal"],
+                    "Architecture": ["architecture", "workflow", "module", "composant", "flux"],
+                    "Contraintes techniques": [
+                        "contrainte",
+                        "prerequis",
+                        "version",
+                        "framework",
+                        "configuration",
+                        "xml",
+                        "powershell",
+                        "technique",
+                    ],
+                    "Critères d'acceptation": [
+                        "critere",
+                        "acceptation",
+                        "validation",
+                        "test",
+                        "verifier",
+                        "doit",
+                        "exigence",
+                    ],
+                }
+            )
+        return aliases
 
     def _extract_section_content(self, section: str, lines: list[str]) -> str:
         section_key = section.lower()
