@@ -1,0 +1,6 @@
+Compte-rendu réunion projet SRCI
+Présents : Alice Martin, Bruno Petit, Chloé Durand
+Ordre du jour : avancement du pipeline documentaire, validation de la charte, prochaines étapes.
+Décision : la génération DOCX est prioritaire pour le premier lot.
+Action : Alice prépare le jeu d'exemples d'ici vendredi.
+Action : Bruno valide les couleurs navy et orange.

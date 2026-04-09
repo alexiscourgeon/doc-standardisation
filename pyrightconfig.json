@@ -1,0 +1,12 @@
+{
+  "include": ["src", "tests", "generate.py"],
+  "extraPaths": ["src"],
+  "reportMissingImports": true,
+  "venvPath": ".",
+  "executionEnvironments": [
+    {
+      "root": ".",
+      "extraPaths": ["src"]
+    }
+  ]
+}

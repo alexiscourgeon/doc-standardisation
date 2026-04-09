@@ -1,0 +1,5 @@
+Spécification technique pour le pipeline de génération documentaire.
+Objectif : transformer un texte brut en document structuré.
+Architecture : un CLI Python, un module de structuration, un renderer DOCX, un renderer PDF.
+Contraintes techniques : API Anthropic, python-docx, reportlab.
+Critères d'acceptation : générer un docx correct à partir d'un fichier txt.
